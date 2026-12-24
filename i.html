@@ -1,0 +1,871 @@
+
+import React, { useState, useEffect } from 'react';
+import {
+  Sun,
+  Moon,
+  Menu,
+  X,
+  ArrowRight,
+  Code,
+  Layout,
+  Smartphone,
+  Zap,
+  ExternalLink,
+  Github,
+  Mail,
+  MapPin,
+  Phone,
+  CheckCircle2,
+  AlertCircle,
+  Send,
+  Layers,
+  Sparkles,
+  ChevronUp
+} from 'lucide-react';
+
+// --- Mock Data for Services & Projects ---
+
+const SERVICES = [
+  {
+    id: 1,
+    title: 'Web Engineering',
+    description: 'High-performance, scalable web applications built with React, TypeScript, and modern architectures.',
+    icon: Code,
+    color: 'from-blue-500 to-cyan-400',
+    features: ['Single Page Apps', 'API Integration', 'Performance Tuning']
+  },
+  {
+    id: 2,
+    title: 'UI/UX Design Systems',
+    description: 'Accessible, cohesive design systems crafted with precision typography, micro-interactions, and responsive grids.',
+    icon: Layout,
+    color: 'from-purple-500 to-pink-500',
+    features: ['Component Libraries', 'Interactive Prototypes', 'Dark/Light Themes']
+  },
+  {
+    id: 3,
+    title: 'Mobile-First Experiences',
+    description: 'Fluid interfaces that adapt seamlessly from pocket-sized screens to ultrawide desktop displays.',
+    icon: Smartphone,
+    color: 'from-emerald-500 to-teal-400',
+    features: ['Touch Optimization', 'Progressive Web Apps', 'Fluid Layouts']
+  },
+  {
+    id: 4,
+    title: 'Product Optimization',
+    description: 'Turning sluggish legacy apps into lightning-fast digital products with measurable conversion boosts.',
+    icon: Zap,
+    color: 'from-amber-500 to-orange-500',
+    features: ['Core Web Vitals', 'SEO Architecture', 'Bundle Optimization']
+  }
+];
+
+const CATEGORIES = ['All', 'Web App', 'Design System', 'E-Commerce', 'Mobile'];
+
+const PROJECTS = [
+  {
+    id: 1,
+    title: 'Nova Analytics Dashboard',
+    category: 'Web App',
+    description: 'A real-time SaaS analytics platform featuring interactive charts, custom report builders, and instant data filtering.',
+    tags: ['React', 'Tailwind', 'Data Viz'],
+    gradient: 'from-indigo-600 via-blue-600 to-cyan-500',
+    metrics: '+42% user retention',
+    year: '2026',
+    demoUrl: '#contact',
+    repoUrl: '#contact'
+  },
+  {
+    id: 2,
+    title: 'Aether UI Kit',
+    category: 'Design System',
+    description: 'An open-source library of 80+ accessible React components engineered for rapid product prototyping.',
+    tags: ['React', 'Accessibility', 'Tokens'],
+    gradient: 'from-fuchsia-600 via-purple-600 to-indigo-600',
+    metrics: '12k+ weekly installs',
+    year: '2026',
+    demoUrl: '#contact',
+    repoUrl: '#contact'
+  },
+  {
+    id: 3,
+    title: 'Lumina Storefront',
+    category: 'E-Commerce',
+    description: 'A headless e-commerce experience with instant search, smooth cart drawer transitions, and streamlined checkout.',
+    tags: ['JavaScript', 'State Mgmt', 'CSS'],
+    gradient: 'from-emerald-500 via-teal-500 to-cyan-600',
+    metrics: '0.8s load time',
+    year: '2025',
+    demoUrl: '#contact',
+    repoUrl: '#contact'
+  },
+  {
+    id: 4,
+    title: 'Pulse Fitness Companion',
+    category: 'Mobile',
+    description: 'A responsive PWA workout tracker with offline support, rest timers, and visual progress streaks.',
+    tags: ['PWA', 'Responsive', 'Animations'],
+    gradient: 'from-orange-500 via-rose-500 to-pink-600',
+    metrics: '4.9/5 user rating',
+    year: '2025',
+    demoUrl: '#contact',
+    repoUrl: '#contact'
+  },
+  {
+    id: 5,
+    title: 'Vertex Cloud Console',
+    category: 'Web App',
+    description: 'Developer dashboard for managing edge deployments, environment variables, and live deployment logs.',
+    tags: ['React', 'REST API', 'Dark Mode'],
+    gradient: 'from-slate-700 via-slate-800 to-indigo-900',
+    metrics: '99.98% uptime UI',
+    year: '2026',
+    demoUrl: '#contact',
+    repoUrl: '#contact'
+  },
+  {
+    id: 6,
+    title: 'Artisan Roasters Shop',
+    category: 'E-Commerce',
+    description: 'Subscription-first coffee storefront featuring a custom blend builder and editorial product photography layouts.',
+    tags: ['UI/UX', 'React', 'Tailwind'],
+    gradient: 'from-amber-600 via-orange-600 to-red-600',
+    metrics: '+28% checkout rate',
+    year: '2025',
+    demoUrl: '#contact',
+    repoUrl: '#contact'
+  }
+];
+
+export default function App() {
+  // Theme state (defaults to dark mode for a sleek look)
+  const [darkMode, setDarkMode] = useState(true);
+  // Mobile menu state
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Scroll state for sticky navbar styling & back-to-top button
+  const [scrolled, setScrolled] = useState(false);
+  // Project gallery filter
+  const [activeCategory, setActiveCategory] = useState('All');
+  // Selected project for modal preview
+  const [selectedProject, setSelectedProject] = useState(null);
+  // Contact form state
+  const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
+  const [formErrors, setFormErrors] = useState({});
+  const [formStatus, setFormStatus] = useState('idle'); // 'idle' | 'submitting' | 'success'
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 40);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const filteredProjects = activeCategory === 'All'
+    ? PROJECTS
+    : PROJECTS.filter((project) => project.category === activeCategory);
+
+  const scrollToSection = (id) => {
+    setMobileMenuOpen(false);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  // Form Validation Logic
+  const validateForm = () => {
+    const errors = {};
+    if (!formData.name.trim()) {
+      errors.name = 'Please enter your name.';
+    }
+    if (!formData.email.trim()) {
+      errors.email = 'Please enter your email address.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      errors.email = 'Please enter a valid email address.';
+    }
+    if (!formData.message.trim() || formData.message.trim().length < 10) {
+      errors.message = 'Message must be at least 10 characters long.';
+    }
+    return errors;
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (formErrors[name]) {
+      setFormErrors((prev) => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+
+    setFormStatus('submitting');
+    // Simulate async API call
+    setTimeout(() => {
+      setFormStatus('success');
+      setFormData({ name: '', email: '', subject: '', message: '' });
+      setTimeout(() => setFormStatus('idle'), 5000);
+    }, 1000);
+  };
+
+  // Theme helper classes
+  const bgMain = darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900';
+  const bgCard = darkMode
+    ? 'bg-slate-900/70 border-slate-800 hover:border-indigo-500/50'
+    : 'bg-white border-slate-200 hover:border-indigo-400 shadow-sm hover:shadow-md';
+  const textMuted = darkMode ? 'text-slate-400' : 'text-slate-600';
+  const inputStyles = darkMode
+    ? 'bg-slate-900 border-slate-700 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:ring-indigo-500/20'
+    : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-indigo-500/20';
+
+  return (
+    <div className={`min-h-screen transition-colors duration-300 font-sans selection:bg-indigo-500 selection:text-white ${bgMain}`}>
+      {/* Custom inline CSS for subtle animations */}
+      <style>{`
+        html { scroll-behavior: smooth; }
+        @keyframes floatSlow {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-10px); }
+        }
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(12px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-float { animation: floatSlow 6s ease-in-out infinite; }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+      `}</style>
+
+      {/* --- Sticky Navigation Bar --- */}
+      <header
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+          scrolled
+            ? darkMode
+              ? 'bg-slate-950/85 backdrop-blur-md border-b border-slate-800 py-3 shadow-lg shadow-black/20'
+              : 'bg-white/85 backdrop-blur-md border-b border-slate-200 py-3 shadow-sm'
+            : 'bg-transparent py-5'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+          {/* Logo */}
+          <button
+            onClick={() => scrollToSection('home')}
+            className="flex items-center gap-2.5 group focus:outline-none"
+          >
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition-transform">
+              <Layers className="w-5 h-5" />
+            </div>
+            <span className="font-bold text-xl tracking-tight">
+              Nexus<span className="text-indigo-500">.</span>
+            </span>
+          </button>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
+            {['home', 'services', 'projects', 'contact'].map((item) => (
+              <button
+                key={item}
+                onClick={() => scrollToSection(item)}
+                className={`capitalize transition-colors hover:text-indigo-500 ${
+                  darkMode ? 'text-slate-300' : 'text-slate-700'
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+          </nav>
+
+          {/* Right Controls: Theme Toggle + CTA + Mobile Hamburger */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setDarkMode(!darkMode)}
+              aria-label="Toggle Dark Mode"
+              className={`p-2.5 rounded-xl border transition-all ${
+                darkMode
+                  ? 'bg-slate-900 border-slate-800 text-amber-400 hover:bg-slate-800'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <button
+              onClick={() => scrollToSection('contact')}
+              className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-all shadow-lg shadow-indigo-600/20"
+            >
+              Let's Talk
+            </button>
+
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden p-2 rounded-xl border border-slate-700/30"
+              aria-label="Toggle Menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Dropdown Menu */}
+        {mobileMenuOpen && (
+          <div
+            className={`md:hidden mt-3 mx-4 rounded-2xl border p-4 space-y-2 animate-fade-in ${
+              darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-xl'
+            }`}
+          >
+            {['home', 'services', 'projects', 'contact'].map((item) => (
+              <button
+                key={item}
+                onClick={() => scrollToSection(item)}
+                className="block w-full text-left px-4 py-3 rounded-xl capitalize font-medium hover:bg-indigo-500/10 hover:text-indigo-500 transition-colors"
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        )}
+      </header>
+
+      {/* --- Hero Section --- */}
+      <section id="home" className="relative pt-32 pb-20 lg:pt-44 lg:pb-32 overflow-hidden">
+        {/* Background decorative glows */}
+        <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 w-[800px] h-[400px] rounded-full bg-indigo-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 right-10 w-[300px] h-[300px] rounded-full bg-cyan-500/10 blur-3xl" />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="grid lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-7 text-center lg:text-left">
+              <div
+                className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold mb-6 border ${
+                  darkMode
+                    ? 'bg-indigo-500/10 border-indigo-500/20 text-indigo-300'
+                    : 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Available for 2026 projects & consulting
+              </div>
+
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1] mb-6">
+                Crafting digital products that{' '}
+                <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent">
+                  stand out & scale
+                </span>
+              </h1>
+
+              <p className={`text-lg sm:text-xl max-w-2xl mx-auto lg:mx-0 mb-8 leading-relaxed ${textMuted}`}>
+                I design and engineer modern web applications, sleek design systems, and high-converting product showcases using React, modern CSS, and clean JavaScript.
+              </p>
+
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+                <button
+                  onClick={() => scrollToSection('projects')}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-all shadow-lg shadow-indigo-600/25 hover:-translate-y-0.5"
+                >
+                  Explore Showcase
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => scrollToSection('contact')}
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-semibold border transition-all hover:-translate-y-0.5 ${
+                    darkMode
+                      ? 'border-slate-700 hover:bg-slate-800/80 text-slate-200'
+                      : 'border-slate-300 hover:bg-slate-100 text-slate-800'
+                  }`}
+                >
+                  Start a Project
+                </button>
+              </div>
+
+              {/* Quick Stats */}
+              <div className="grid grid-cols-3 gap-6 mt-12 pt-8 border-t border-slate-800/40 max-w-lg mx-auto lg:mx-0">
+                <div>
+                  <div className="text-2xl sm:text-3xl font-bold">45+</div>
+                  <div className={`text-xs sm:text-sm ${textMuted}`}>Projects Shipped</div>
+                </div>
+                <div>
+                  <div className="text-2xl sm:text-3xl font-bold">99%</div>
+                  <div className={`text-xs sm:text-sm ${textMuted}`}>Client Satisfaction</div>
+                </div>
+                <div>
+                  <div className="text-2xl sm:text-3xl font-bold">6+</div>
+                  <div className={`text-xs sm:text-sm ${textMuted}`}>Years Experience</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Hero Visual Card */}
+            <div className="lg:col-span-5 hidden sm:block">
+              <div className="animate-float relative">
+                <div
+                  className={`rounded-3xl border p-6 shadow-2xl backdrop-blur-sm ${
+                    darkMode ? 'bg-slate-900/80 border-slate-800' : 'bg-white/90 border-slate-200'
+                  }`}
+                >
+                  {/* Mock Browser Top Bar */}
+                  <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-700/20">
+                    <div className="flex items-center gap-2">
+                      <span className="w-3 h-3 rounded-full bg-rose-500" />
+                      <span className="w-3 h-3 rounded-full bg-amber-400" />
+                      <span className="w-3 h-3 rounded-full bg-emerald-400" />
+                    </div>
+                    <span className={`text-xs font-mono ${textMuted}`}>portfolio.app</span>
+                  </div>
+
+                  {/* Mock Code / UI Preview */}
+                  <div className="space-y-4">
+                    <div className="h-32 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-400 p-5 text-white flex flex-col justify-between shadow-inner">
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs font-semibold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">
+                          Featured Build
+                        </span>
+                        <Sparkles className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-lg font-bold">Nova Dashboard v2.4</div>
+                        <div className="text-xs text-white/80">100/100 Lighthouse Score</div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className={`p-4 rounded-2xl border ${darkMode ? 'bg-slate-800/60 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
+                        <div className={`text-xs mb-1 ${textMuted}`}>Performance</div>
+                        <div className="text-xl font-bold text-emerald-400">99.8%</div>
+                      </div>
+                      <div className={`p-4 rounded-2xl border ${darkMode ? 'bg-slate-800/60 border-slate-700/50' : 'bg-slate-50 border-slate-200'}`}>
+                        <div className={`text-xs mb-1 ${textMuted}`}>Active Users</div>
+                        <div className="text-xl font-bold text-indigo-400">14.2k</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- Services / Features Section --- */}
+      <section id="services" className="py-20 lg:py-28">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-16">
+            <span className="text-indigo-500 font-semibold text-sm uppercase tracking-wider">Capabilities</span>
+            <h2 className="text-3xl sm:text-4xl font-bold mt-2 mb-4">Services engineered for growth</h2>
+            <p className={textMuted}>
+              Combining clean architecture with thoughtful visual design to deliver memorable, reliable digital experiences.
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {SERVICES.map((service) => {
+              const Icon = service.icon;
+              return (
+                <div
+                  key={service.id}
+                  className={`group rounded-2xl border p-6 transition-all duration-300 hover:-translate-y-1.5 ${bgCard}`}
+                >
+                  <div
+                    className={`w-12 h-12 rounded-xl bg-gradient-to-br ${service.color} flex items-center justify-center text-white mb-5 shadow-lg group-hover:scale-110 transition-transform`}
+                  >
+                    <Icon className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-lg font-bold mb-2">{service.title}</h3>
+                  <p className={`text-sm leading-relaxed mb-5 ${textMuted}`}>{service.description}</p>
+                  <ul className="space-y-2">
+                    {service.features.map((feat, i) => (
+                      <li key={i} className="flex items-center gap-2 text-xs font-medium">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                        <span className={darkMode ? 'text-slate-300' : 'text-slate-700'}>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* --- Filterable Project Showcase --- */}
+      <section
+        id="projects"
+        className={`py-20 lg:py-28 border-y ${
+          darkMode ? 'bg-slate-900/30 border-slate-800/60' : 'bg-slate-100/70 border-slate-200/80'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+            <div>
+              <span className="text-indigo-500 font-semibold text-sm uppercase tracking-wider">Portfolio</span>
+              <h2 className="text-3xl sm:text-4xl font-bold mt-2">Featured Work</h2>
+            </div>
+
+            {/* Category Filter Buttons */}
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map((category) => (
+                <button
+                  key={category}
+                  onClick={() => setActiveCategory(category)}
+                  className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+                    activeCategory === category
+                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25'
+                      : darkMode
+                      ? 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                      : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
+                  }`}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Projects Grid */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredProjects.map((project) => (
+              <div
+                key={project.id}
+                onClick={() => setSelectedProject(project)}
+                className={`group cursor-pointer rounded-2xl border overflow-hidden transition-all duration-300 hover:-translate-y-1.5 flex flex-col animate-fade-in ${bgCard}`}
+              >
+                {/* Visual Preview Header */}
+                <div className={`h-44 bg-gradient-to-br ${project.gradient} p-5 flex flex-col justify-between relative overflow-hidden`}>
+                  <div className="flex justify-between items-start z-10">
+                    <span className="px-3 py-1 rounded-full bg-black/25 backdrop-blur-md text-white text-xs font-semibold">
+                      {project.category}
+                    </span>
+                    <span className="text-xs font-mono text-white/80">{project.year}</span>
+                  </div>
+                  <div className="z-10 text-white font-bold text-xl group-hover:translate-x-1 transition-transform">
+                    {project.title}
+                  </div>
+                  {/* Subtle decorative circle */}
+                  <div className="absolute -bottom-8 -right-8 w-32 h-32 rounded-full bg-white/10 group-hover:scale-125 transition-transform duration-500" />
+                </div>
+
+                {/* Card Body */}
+                <div className="p-6 flex flex-col flex-grow justify-between">
+                  <div>
+                    <p className={`text-sm leading-relaxed mb-4 ${textMuted}`}>{project.description}</p>
+                    <div className="flex flex-wrap gap-2 mb-5">
+                      {project.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className={`text-xs px-2.5 py-1 rounded-lg font-medium ${
+                            darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-4 border-t border-slate-700/20 text-sm">
+                    <span className="font-semibold text-indigo-400">{project.metrics}</span>
+                    <span className="inline-flex items-center gap-1 font-medium group-hover:text-indigo-500 transition-colors">
+                      Details <ExternalLink className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- Contact Section with Form Validation --- */}
+      <section id="contact" className="py-20 lg:py-28">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-12 gap-12 items-start">
+            {/* Contact Info */}
+            <div className="lg:col-span-5 space-y-6">
+              <div>
+                <span className="text-indigo-500 font-semibold text-sm uppercase tracking-wider">Get in Touch</span>
+                <h2 className="text-3xl sm:text-4xl font-bold mt-2 mb-4">Let's build something extraordinary</h2>
+                <p className={textMuted}>
+                  Have a product idea, redesign, or engineering challenge in mind? Fill out the form and I'll respond within 24 hours.
+                </p>
+              </div>
+
+              <div className="space-y-4 pt-4">
+                <div className={`flex items-center gap-4 p-4 rounded-2xl border ${bgCard}`}>
+                  <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+                    <Mail className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className={`text-xs ${textMuted}`}>Email</div>
+                    <div className="font-semibold">hello@nexusstudio.dev</div>
+                  </div>
+                </div>
+
+                <div className={`flex items-center gap-4 p-4 rounded-2xl border ${bgCard}`}>
+                  <div className="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center">
+                    <Phone className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className={`text-xs ${textMuted}`}>Phone</div>
+                    <div className="font-semibold">+251 (0) 11 555 0199</div>
+                  </div>
+                </div>
+
+                <div className={`flex items-center gap-4 p-4 rounded-2xl border ${bgCard}`}>
+                  <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center">
+                    <MapPin className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className={`text-xs ${textMuted}`}>Location</div>
+                    <div className="font-semibold">Addis Ababa, Ethiopia · Remote Worldwide</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Form Card */}
+            <div className="lg:col-span-7">
+              <div className={`rounded-3xl border p-6 sm:p-8 ${bgCard}`}>
+                {formStatus === 'success' ? (
+                  <div className="py-12 text-center animate-fade-in">
+                    <div className="w-16 h-16 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center mx-auto mb-4">
+                      <CheckCircle2 className="w-8 h-8" />
+                    </div>
+                    <h3 className="text-2xl font-bold mb-2">Message Sent!</h3>
+                    <p className={`max-w-md mx-auto ${textMuted}`}>
+                      Thanks for reaching out. Your inquiry has been received and I'll get back to you shortly.
+                    </p>
+                  </div>
+                ) : (
+                  <form onSubmit={handleFormSubmit} noValidate className="space-y-5">
+                    <div className="grid sm:grid-cols-2 gap-5">
+                      <div>
+                        <label htmlFor="name" className="block text-sm font-medium mb-1.5">
+                          Full Name *
+                        </label>
+                        <input
+                          id="name"
+                          name="name"
+                          type="text"
+                          value={formData.name}
+                          onChange={handleInputChange}
+                          placeholder="Jane Doe"
+                          className={`w-full px-4 py-3 rounded-xl border outline-none transition-all focus:ring-4 ${inputStyles} ${
+                            formErrors.name ? 'border-rose-500 focus:border-rose-500' : ''
+                          }`}
+                        />
+                        {formErrors.name && (
+                          <p className="mt-1.5 text-xs text-rose-500 flex items-center gap-1">
+                            <AlertCircle className="w-3.5 h-3.5" /> {formErrors.name}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label htmlFor="email" className="block text-sm font-medium mb-1.5">
+                          Email Address *
+                        </label>
+                        <input
+                          id="email"
+                          name="email"
+                          type="email"
+                          value={formData.email}
+                          onChange={handleInputChange}
+                          placeholder="jane@example.com"
+                          className={`w-full px-4 py-3 rounded-xl border outline-none transition-all focus:ring-4 ${inputStyles} ${
+                            formErrors.email ? 'border-rose-500 focus:border-rose-500' : ''
+                          }`}
+                        />
+                        {formErrors.email && (
+                          <p className="mt-1.5 text-xs text-rose-500 flex items-center gap-1">
+                            <AlertCircle className="w-3.5 h-3.5" /> {formErrors.email}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="subject" className="block text-sm font-medium mb-1.5">
+                        Subject
+                      </label>
+                      <input
+                        id="subject"
+                        name="subject"
+                        type="text"
+                        value={formData.subject}
+                        onChange={handleInputChange}
+                        placeholder="Project inquiry, collaboration, etc."
+                        className={`w-full px-4 py-3 rounded-xl border outline-none transition-all focus:ring-4 ${inputStyles}`}
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="message" className="block text-sm font-medium mb-1.5">
+                        Message *
+                      </label>
+                      <textarea
+                        id="message"
+                        name="message"
+                        rows="4"
+                        value={formData.message}
+                        onChange={handleInputChange}
+                        placeholder="Tell me a bit about your project goals and timeline..."
+                        className={`w-full px-4 py-3 rounded-xl border outline-none transition-all resize-none focus:ring-4 ${inputStyles} ${
+                          formErrors.message ? 'border-rose-500 focus:border-rose-500' : ''
+                        }`}
+                      />
+                      {formErrors.message && (
+                        <p className="mt-1.5 text-xs text-rose-500 flex items-center gap-1">
+                          <AlertCircle className="w-3.5 h-3.5" /> {formErrors.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={formStatus === 'submitting'}
+                      className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white font-semibold transition-all shadow-lg shadow-indigo-600/20"
+                    >
+                      {formStatus === 'submitting' ? (
+                        'Sending Message...'
+                      ) : (
+                        <>
+                          Send Message <Send className="w-4 h-4" />
+                        </>
+                      )}
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- Footer --- */}
+      <footer
+        className={`border-t py-10 ${
+          darkMode ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center text-white">
+              <Layers className="w-4 h-4" />
+            </div>
+            <span className="font-bold tracking-tight">Nexus Studio</span>
+          </div>
+
+          <p className={`text-sm ${textMuted}`}>
+            © {new Date().getFullYear()} Nexus Studio. Built with React & modern CSS.
+          </p>
+
+          <div className="flex items-center gap-4">
+            <a
+              href="#home"
+              aria-label="GitHub"
+              className={`p-2 rounded-lg transition-colors hover:text-indigo-500 ${textMuted}`}
+            >
+              <Github className="w-5 h-5" />
+            </a>
+            <a
+              href="#contact"
+              aria-label="Email"
+              className={`p-2 rounded-lg transition-colors hover:text-indigo-500 ${textMuted}`}
+            >
+              <Mail className="w-5 h-5" />
+            </a>
+          </div>
+        </div>
+      </footer>
+
+      {/* --- Project Detail Modal --- */}
+      {selectedProject && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+          onClick={() => setSelectedProject(null)}
+        >
+          <div
+            className={`w-full max-w-lg rounded-3xl border overflow-hidden shadow-2xl ${
+              darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={`h-40 bg-gradient-to-br ${selectedProject.gradient} p-6 flex flex-col justify-between relative`}>
+              <div className="flex justify-between items-start">
+                <span className="px-3 py-1 rounded-full bg-black/25 text-white text-xs font-semibold">
+                  {selectedProject.category} · {selectedProject.year}
+                </span>
+                <button
+                  onClick={() => setSelectedProject(null)}
+                  className="p-1.5 rounded-full bg-black/25 text-white hover:bg-black/40 transition-colors"
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <h3 className="text-2xl font-bold text-white">{selectedProject.title}</h3>
+            </div>
+
+            <div className="p-6 space-y-5">
+              <p className={`text-sm leading-relaxed ${textMuted}`}>{selectedProject.description}</p>
+
+              <div className="flex flex-wrap gap-2">
+                {selectedProject.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className={`text-xs px-3 py-1 rounded-lg font-medium ${
+                      darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+
+              <div className={`p-4 rounded-2xl border flex items-center justify-between ${darkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+                <span className={`text-xs font-medium ${textMuted}`}>Key Outcome</span>
+                <span className="text-sm font-bold text-indigo-400">{selectedProject.metrics}</span>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => {
+                    setSelectedProject(null);
+                    scrollToSection('contact');
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors"
+                >
+                  Request Case Study <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setSelectedProject(null)}
+                  className={`px-4 py-2.5 rounded-xl border text-sm font-medium ${
+                    darkMode ? 'border-slate-700 hover:bg-slate-800' : 'border-slate-300 hover:bg-slate-100'
+                  }`}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* --- Back to Top Button --- */}
+      {scrolled && (
+        <button
+          onClick={() => scrollToSection('home')}
+          aria-label="Scroll to top"
+          className="fixed bottom-6 right-6 z-40 p-3 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 transition-all hover:-translate-y-1"
+        >
+          <ChevronUp className="w-5 h-5" />
+        </button>
+      )}
+    </div>
+  );
+}
